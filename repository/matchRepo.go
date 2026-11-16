@@ -15,4 +15,5 @@ type MatchReposiroty interface {
 	FindOpenMatch() (*dto.MatchDTO, error)
 	CloseMatch(matchID int) error
 	CreateNewRound(sensors []*dto.SensorDTO) error
+	DeleteMatch(matchID int) error
 }

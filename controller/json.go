@@ -37,3 +37,7 @@ type readingJson struct {
 type roundCreateJson struct {
 	Sensors string `json:"sensors"`
 }
+
+type matchDeleteJson struct {
+	ID int `json:"id"`
+}

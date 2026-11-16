@@ -184,3 +184,25 @@ func (m *MatchService) CloseCurrentMatch() error {
 
 	return nil
 }
+
+// DeleteMatch removes a closed match and all its rounds from the repository.
+// Open matches cannot be deleted; close them first.
+func (m *MatchService) DeleteMatch(matchID int) error {
+	var (
+		match *dto.MatchDTO
+		err   error
+	)
+
+	if matchID < 0 {
+		return errNegativeMatchID
+	}
+
+	if match, err = m.repo.FindMatchByID(matchID); err != nil {
+		return err
+	}
+	if !match.IsClosed() {
+		return errMatchNotClosed
+	}
+
+	return m.repo.DeleteMatch(matchID)
+}

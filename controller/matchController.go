@@ -36,6 +36,7 @@ func (m *MatchController) LoadRoutes(mux *mux.Router) {
 	mux.HandleFunc("/close-current-match", m.closeCurrentMatch).Methods("POST")
 	mux.HandleFunc("/post-round", m.postRound).Methods("POST")
 	mux.HandleFunc("/get-match-round/{id:[0-9]+}/{roundNumber:[0-9]+}", m.getMatchRound).Methods("GET")
+	mux.HandleFunc("/delete-match", m.deleteMatch).Methods("POST")
 }
 
 func (m *MatchController) postNewMatch(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +135,12 @@ func (m *MatchController) getCurrentMatch(w http.ResponseWriter, r *http.Request
 
 	curMatch, err = m.matchService.GetCurrentMatch()
 	if err != nil {
-		logs.Errorf(pkgName, "Could not get current match: %s", err.Error())
+		if err.Error() == "no match is currently open" {
+			// situação normal: o front pergunta se existe partida aberta
+			logs.Infof(pkgName, "No match is currently open")
+		} else {
+			logs.Errorf(pkgName, "Could not get current match: %s", err.Error())
+		}
 		serveError(w, err.Error())
 		return
 	}
@@ -225,4 +231,25 @@ func (m *MatchController) getMatchRound(w http.ResponseWriter, r *http.Request) 
 	roundJSON.Sensors = sensors
 
 	serveJson(w, roundJSON)
+}
+
+func (m *MatchController) deleteMatch(w http.ResponseWriter, r *http.Request) {
+	var (
+		body matchDeleteJson
+		err  error
+	)
+
+	if err = json.NewDecoder(r.Body).Decode(&body); err != nil {
+		logs.Errorf(pkgName, "Could not decode JSON data: %s", err.Error())
+		serveError(w, err.Error())
+		return
+	}
+
+	if err = m.matchService.DeleteMatch(body.ID); err != nil {
+		logs.Errorf(pkgName, "Could not delete match with id %d: %s", body.ID, err.Error())
+		serveError(w, err.Error())
+		return
+	}
+
+	serveSuccess(w)
 }
